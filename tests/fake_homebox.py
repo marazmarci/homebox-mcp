@@ -45,6 +45,8 @@ class FakeHomebox:
         self.calls: list[tuple[str, str]] = []
         self.requests: list[httpx.Request] = []
         self._seq = 0
+        # <= 0.27.1 answers 201 for an upload it failed to store
+        self.lose_uploads = False
         router.route(url__regex=r".*").mock(side_effect=self._dispatch)
 
     # -- seeding ---------------------------------------------------------
@@ -188,9 +190,10 @@ class FakeHomebox:
             def part(name):
                 hit = re.search(rf'name="{name}"\r\n\r\n(.*?)\r\n', form, re.S)
                 return hit.group(1) if hit else None
-            att = self.add_attachment(
-                e, part("name"), type=part("type"), primary=part("primary") == "true")
-            return ok(att, 201)
+            if not self.lose_uploads:
+                self.add_attachment(e, part("name"), type=part("type"),
+                                    primary=part("primary") == "true")
+            return ok(e, 201)
 
         if m := re.fullmatch(r"/entities/([^/]+)/attachments/([^/]+)", path):
             e = self.entities[m.group(1)]

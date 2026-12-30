@@ -18,9 +18,9 @@ def test_attach_local_file_to_item(box, saw, tmp_path):
     src.write_bytes(b"%PDF")
     out = hb.attach_document("Saw", str(src), "Owner manual 3/4", doc_type="manual")
     # Homebox basenames a title on '/', so the slash must not go out
-    assert out == {"ok": True, "item": "Saw", "attached": "Owner manual 3-4",
-                   "type": "manual"}
     (att,) = saw["attachments"]
+    assert out == {"ok": True, "id": att["id"], "item": "Saw",
+                   "attached": "Owner manual 3-4", "type": "manual"}
     assert att["title"] == "Owner manual 3-4"
     assert att["primary"] is False
 
@@ -146,3 +146,15 @@ def test_delete_attachment(box, saw):
     out = hb.delete_attachment("Saw", att["id"], confirm="Manual")
     assert out == {"ok": True, "deleted": "Manual", "from": "Saw"}
     assert saw["attachments"] == []
+
+
+@pytest.mark.parametrize("target", ["Saw", "Garage"])
+def test_attach_reports_an_upload_homebox_did_not_store(box, saw, tmp_path, target):
+    src = tmp_path / "manual.pdf"
+    src.write_bytes(b"%PDF")
+    # an older attachment with the same title must not pass for the new one
+    assert hb.attach_document(target, str(src), "Manual")["ok"] is True
+    box.lose_uploads = True
+    out = hb.attach_document(target, str(src), "Manual")
+    assert "did not store it" in out["error"]
+    assert "ok" not in out

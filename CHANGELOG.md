@@ -15,6 +15,9 @@ versioning: [SemVer](https://semver.org/).
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
   "Homebox API error 302", because Homebox answers a link with a redirect.
+- `attach_document` reports an error when Homebox didn't store the file. Homebox
+  up to 0.27.1 can answer 201 for an upload it lost to a locked database, and
+  the tool said `ok`. It also returns the new attachment's `id`.
 
 ## [1.5.1] - 2026-11-10
 

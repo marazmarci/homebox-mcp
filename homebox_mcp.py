@@ -198,8 +198,9 @@ def _rfc3339(d: str) -> str:
 def _attachment_title(title: str) -> str:
     """Homebox basenames an attachment title on '/' (it treats the name as a
     path), silently truncating e.g. 'front 3/4 view' to '4 view'. Replace
-    slashes so titles survive intact."""
-    return title.replace("/", "-")
+    slashes so titles survive intact. It also drops '..' and backslashes; do
+    the same, so the title sent is the title stored."""
+    return title.replace("/", "-").replace("..", "").replace("\\", "")
 
 
 def _heic_to_jpeg(filename: str, content: bytes, ctype: str) -> tuple[str, bytes, str]:
@@ -943,9 +944,19 @@ def attach_document(
     data = {"name": safe_title, "type": doc_type}
     if primary:
         data["primary"] = "true"
+    # Homebox <= 0.27.1 can answer 201 for an upload it failed to store (its
+    # database was locked by another write), so look for it in the reply.
+    before = {a.get("id") for a in
+              (e or _get(f"/entities/{iid}") or {}).get("attachments") or []}
     r = _client.post(f"/entities/{iid}/attachments", files=files, data=data)
     r.raise_for_status()
-    return {"ok": True, "item": name, "attached": safe_title, "type": doc_type}
+    stored = [a for a in r.json().get("attachments") or []
+              if a.get("id") not in before and a.get("title") == safe_title]
+    if not stored:
+        return {"error": f"Homebox accepted '{safe_title}' but did not store it "
+                         f"on '{name}' — check list_attachments, then try again"}
+    return {"ok": True, "id": stored[0]["id"], "item": name,
+            "attached": safe_title, "type": doc_type}
 
 
 def _resolve_any(identifier: str) -> Optional[dict]:
