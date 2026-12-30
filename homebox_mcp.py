@@ -386,14 +386,30 @@ def _search_all(
 
 
 _ASSET_ID_RE = re.compile(r"\d{3}-\d{3,}")
+_ENTITY_ID_RE = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def _id_lookup(ident: str) -> Optional[dict]:
+    """Full entity detail by its id (the UUID in a web link), or None."""
+    if not _ENTITY_ID_RE.fullmatch(ident):
+        return None
+    try:
+        return _get(f"/entities/{ident.lower()}")
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            return None
+        raise
 
 
 def _asset_lookup(ident: str) -> Optional[dict]:
-    """Full entity detail by assetId in the strict '000-028' form, or None.
+    """Full entity detail by id, or by assetId in the strict '000-028' form,
+    or None.
 
     Anything else returns None without asking Homebox: its ParseAssetID
     strips '-' and reads an integer, so a bare '12' would mean asset 000-012
     and hijack an item, alias or bin named '12' (#14)."""
+    if full := _id_lookup(ident.strip()):
+        return full
     if not _ASSET_ID_RE.fullmatch(ident.strip()):
         return None
     try:
@@ -447,7 +463,7 @@ def _exact_matches(ident: str) -> list[dict]:
 
 
 def _resolve_exact(identifier: str) -> tuple[Optional[dict], Optional[str]]:
-    """Resolve an item for a WRITE: assetId, alias field, or exact name only —
+    """Resolve an item for a WRITE: assetId, id, alias field, or exact name only —
     never a fuzzy keyword fallback (a typo must not mutate the wrong item).
 
     Returns (entity, error). Multiple exact matches are an error listing each
@@ -472,7 +488,7 @@ def _resolve_exact(identifier: str) -> tuple[Optional[dict], Optional[str]]:
 
 
 def _resolve_fuzzy(identifier: str) -> Optional[dict]:
-    """Find one entity for a READ: assetId, alias field, exact name — falling
+    """Find one entity for a READ: assetId, id, alias field, exact name — falling
     back to the first keyword-search hit that is an item."""
     ident = identifier.strip()
     full = _asset_lookup(ident)
@@ -560,8 +576,8 @@ def search_items(
 @mcp.tool(annotations=_READONLY)
 @_tool_errors
 def get_item(identifier: str) -> dict:
-    """Get full detail for one item by assetId (e.g. 000-028), alias custom
-    field, or name (fuzzy fallback: first keyword match). Includes description,
+    """Get full detail for one item by assetId (e.g. 000-028), id (the UUID in
+    a web link), alias custom field, or name (fuzzy fallback: first keyword match). Includes description,
     location path, serial, model, purchase, warranty, insured/archived status,
     sold details (if mark_sold recorded any), custom fields, tags, and
     attachments."""
@@ -779,7 +795,8 @@ def _location_hits(want: list[str]) -> list[tuple[dict, list[str]]]:
 
 
 def _find_location(ref: str) -> tuple[Optional[dict], Optional[str]]:
-    """Resolve a location by name or /-separated path (e.g. 'Garage/Shelf 1').
+    """Resolve a location by name, /-separated path (e.g. 'Garage/Shelf 1') or
+    id (the UUID in a web link).
 
     Returns (match, error) — match is {"id", "node", "path"}. Matching is
     case-insensitive; a path matches on its trailing segments, so
@@ -790,7 +807,10 @@ def _find_location(ref: str) -> tuple[Optional[dict], Optional[str]]:
     want = _path_segments(ref)
     if not want:
         return None, "empty location name"
-    hits = _location_hits(want)
+    if _ENTITY_ID_RE.fullmatch(ref.strip()):
+        hits = [(n, p) for n, p in _walk_tree() if n.get("id") == ref.strip().lower()]
+    else:
+        hits = _location_hits(want)
     if not hits:
         return None, f"no location named '{ref}' (see list_locations)"
     return _pick_location(ref, hits)
@@ -1368,7 +1388,7 @@ def _find_destination(ref: str) -> tuple[Optional[dict], Optional[str]]:
     name again (#18).
 
     `ref` is resolved in this order:
-    1. an assetId in the strict '000-012' form → that entity (Homebox would
+    1. an id, or an assetId in the strict '000-012' form → that entity (Homebox would
        also read a bare '12' as an assetId, so a looser form would hijack
        numbered bins and shelves);
     2. a location name or path, exactly as in _find_location — a location

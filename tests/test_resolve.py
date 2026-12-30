@@ -142,3 +142,44 @@ def test_resolve_exact_strict_asset_id_still_resolves(router, good_status):
     assert err is None
     assert entity["id"] == "loc12"
     assert assets.call_count == 1
+
+
+# -- the id from a web link -------------------------------------------------
+ITEM_ID = "0b7a4a52-6a53-4a55-9d3c-0d6e0c1f2a3b"
+LOC_ID = "c3f1a6de-98c4-4f3b-8a51-7b1f0f7f9e10"
+
+
+def test_item_id_resolves_for_reads_and_writes(box):
+    import homebox_mcp as hb
+    saw = box.add_item("Saw", id=ITEM_ID)
+    assert hb.get_item(ITEM_ID)["name"] == "Saw"
+    assert hb.get_item(ITEM_ID.upper())["name"] == "Saw"
+    assert hb.set_item(ITEM_ID, notes="sharp")["ok"] is True
+    assert saw["notes"] == "sharp"
+    assert not box.called("GET", "/entities")  # no name search needed
+
+
+def test_location_id_resolves_wherever_a_location_is_named(box):
+    import homebox_mcp as hb
+    garage = box.add_location("Garage", id=LOC_ID)
+    saw = box.add_item("Saw", parent=garage)
+    lens = box.add_item("Lens")
+    assert hb.location_contents(LOC_ID)["items"][0]["name"] == "Saw"
+    assert [i["name"] for i in hb.search_items(location=LOC_ID)] == ["Saw"]
+    assert hb.move_item("Lens", LOC_ID)["ok"] is True
+    assert lens["parent"]["id"] == saw["parent"]["id"] == LOC_ID
+
+
+def test_container_item_id_is_a_destination(box):
+    import homebox_mcp as hb
+    box.add_item("Bag", id=ITEM_ID)
+    out = hb.create_item("Lens", location=ITEM_ID)
+    assert box.entities[out["id"]]["parent"]["name"] == "Bag"
+
+
+def test_unknown_id_is_not_found(box):
+    import homebox_mcp as hb
+    box.add_item("Saw")
+    assert "no item found matching" in hb.get_item(ITEM_ID)["error"]
+    assert "no item exactly matched" in hb.set_item(ITEM_ID, notes="x")["error"]
+    assert "no location named" in hb.location_contents(LOC_ID)["error"]
