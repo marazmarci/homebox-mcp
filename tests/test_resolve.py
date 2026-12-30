@@ -5,6 +5,7 @@ HOMEBOX_ALIAS_FIELD is 'item_id' (set in conftest).
 from __future__ import annotations
 
 import httpx
+import pytest
 
 
 def _entity(eid, name, item_id=None, asset=None):
@@ -142,3 +143,19 @@ def test_resolve_exact_strict_asset_id_still_resolves(router, good_status):
     assert err is None
     assert entity["id"] == "loc12"
     assert assets.call_count == 1
+
+
+# -- names with a double quote ----------------------------------------------
+@pytest.mark.parametrize("version", ["v0.26.2", "v0.27.1"])
+@pytest.mark.parametrize("name", [
+    'Dell 24" monitor', '24" monitor', 'Mount for 24" and 27" screens', 'Rack 19"'])
+def test_name_with_inch_mark_resolves(box, version, name):
+    import homebox_mcp as hb
+    box.version = version
+    item = box.add_item(name)
+    box.add_item("Dell 24 inch monitor")
+    assert hb.set_item(name, notes="found")["ok"] is True
+    assert item["notes"] == "found"
+    lens = box.add_item("Lens")
+    assert hb.move_item("Lens", name)["ok"] is True
+    assert lens["parent"]["name"] == name

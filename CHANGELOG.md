@@ -15,6 +15,9 @@ versioning: [SemVer](https://semver.org/).
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
   "Homebox API error 302", because Homebox answers a link with a redirect.
+- An item whose name contains a `"`, e.g. `24" monitor`, can be found by name on
+  Homebox 0.27. Its search reads the quote as the start of a phrase, so the
+  exact name found nothing.
 
 ## [1.5.1] - 2026-11-10
 

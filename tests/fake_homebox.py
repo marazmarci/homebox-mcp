@@ -247,6 +247,24 @@ class FakeHomebox:
 
         return httpx.Response(500, json={"error": f"fake has no {method} {path}"})
 
+    def _tokens(self, q: str) -> list[str]:
+        """0.26 matches the query as one substring. 0.27 splits it into words
+        that must all match; every '"' toggles phrase mode, also inside a word,
+        so an odd one glues the rest of the query together."""
+        if self.version.startswith("v0.26"):
+            return [q]
+        out, cur, quoted = [], "", False
+        for ch in q:
+            if ch == '"':
+                if quoted:
+                    out, cur = [*out, cur], ""
+                quoted = not quoted
+            elif ch.isspace() and not quoted:
+                out, cur = [*out, cur], ""
+            else:
+                cur += ch
+        return [t for t in [*out, cur] if t]
+
     def _search(self, params) -> dict:
         q = (params.get("q") or "").lower()
         parents = params.get_list("parentIds")
@@ -258,7 +276,8 @@ class FakeHomebox:
                 continue
             if e["archived"] and not archived:
                 continue
-            if q and q not in e["name"].lower() and q not in e["description"].lower():
+            text = (e["name"] + "\n" + e["description"]).lower()
+            if not all(t in text for t in self._tokens(q)):
                 continue
             if parents and (e["parent"] or {}).get("id") not in parents:
                 continue

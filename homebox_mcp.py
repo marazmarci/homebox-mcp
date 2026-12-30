@@ -406,6 +406,16 @@ def _asset_lookup(ident: str) -> Optional[dict]:
     return None
 
 
+def _name_query(name: str) -> str:
+    """A search query that finds an item by its full name.
+
+    In Homebox 0.27 a '"' starts a phrase, also inside a word, so a name with
+    an inch mark ('24" monitor') doesn't find itself. Search for the longest
+    part without one instead: a substring of the name, so it matches in every
+    version. Callers compare the full name themselves."""
+    return max(name.split('"'), key=len).strip() or name
+
+
 def _exact_matches(ident: str) -> list[dict]:
     """All entities whose alias field or name equals `ident` (case-insensitive).
 
@@ -432,7 +442,7 @@ def _exact_matches(ident: str) -> list[dict]:
             found = _search_all(include_archived=archived, **kw)
             return [e for e in found if e.get("archived")] if archived else found
 
-        candidates = [_get(f"/entities/{e['id']}") for e in rows(q=ident)]
+        candidates = [_get(f"/entities/{e['id']}") for e in rows(q=_name_query(ident))]
         matches = {full["id"]: full for full in candidates if hit(full)}
         if not matches and HOMEBOX_ALIAS_FIELD:
             for e in rows():
@@ -1406,7 +1416,7 @@ def _find_destination(ref: str) -> tuple[Optional[dict], Optional[str]]:
         return {"id": m["id"], "path": m["path"], "ancestor_ids": []}, None
 
     hits = []
-    for e in _search_all(q=want[-1]):
+    for e in _search_all(q=_name_query(want[-1])):
         full = _get(f"/entities/{e['id']}")
         if (full.get("name") or "").lower() != want[-1].lower():
             continue
