@@ -9,7 +9,8 @@ The behaviours that matter are modelled on Homebox 0.26:
   that forgets to preserve a field fails its test here.
 * PATCH /entities/{id} merges, leaving omitted fields alone.
 * GET /entities returns items only (never locations), hides archived items
-  unless includeArchived=true, ORs repeated parentIds, and ANDs the filters.
+  unless includeArchived=true, ORs repeated parentIds and tags, and ANDs the
+  filters.
 * List rows are lightweight: no `fields`, empty `assetId`.
 
 Every request is recorded in `calls` as (method, path).
@@ -262,7 +263,7 @@ class FakeHomebox:
                 continue
             if parents and (e["parent"] or {}).get("id") not in parents:
                 continue
-            if tags and not set(tags) <= {t["id"] for t in e["tags"]}:
+            if tags and not set(tags) & {t["id"] for t in e["tags"]}:
                 continue
             # list rows are lightweight: no fields, no assetId
             hits.append({"id": e["id"], "name": e["name"], "assetId": "",

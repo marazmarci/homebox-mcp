@@ -20,7 +20,7 @@ def test_search_items_schema_properties():
     _, by_name = _tools_by_name()
     props = by_name["search_items"].input_schema.get("properties", {})
     assert set(props) == {"query", "tags", "limit", "location",
-                          "include_archived"}
+                          "include_archived", "match_all_tags"}
 
 
 def test_delete_item_is_destructive():

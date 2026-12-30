@@ -509,10 +509,15 @@ def search_items(
     limit: int = 20,
     location: Optional[str] = None,
     include_archived: bool = False,
+    match_all_tags: bool = False,
 ) -> list[dict]:
     """Search inventory items by name/keyword, by tag names, and/or by
     location (AND of whichever are given — e.g. everything tagged
     "power-tool" in the Garage).
+
+    Several `tags` match items that have ANY of them; pass
+    `match_all_tags=True` for items that have all of them. A tag also matches
+    items that carry one of its child tags.
 
     `location` is a location name or /-separated path; it matches items
     directly in that location or in any of its sub-locations (not items
@@ -546,12 +551,22 @@ def search_items(
     else:
         chunks = [None]
 
-    seen: dict[str, dict] = {}
-    for chunk in chunks:
-        for e in _search_all(q=query, parent_ids=chunk, tags=tag_ids,
-                             include_archived=include_archived):
-            if not _is_location(e):
-                seen.setdefault(e["id"], e)
+    def find(ids: Optional[list[str]]) -> dict[str, dict]:
+        found: dict[str, dict] = {}
+        for chunk in chunks:
+            for e in _search_all(q=query, parent_ids=chunk, tags=ids,
+                                 include_archived=include_archived):
+                if not _is_location(e):
+                    found.setdefault(e["id"], e)
+        return found
+
+    if match_all_tags and tag_ids:
+        # One search per tag, then the items found by all of them. Homebox
+        # 0.27 has `matchAllTags`, but 0.26 ignores it without an error.
+        first, *rest = [find([t]) for t in dict.fromkeys(tag_ids)]
+        seen = {i: e for i, e in first.items() if all(i in r for r in rest)}
+    else:
+        seen = find(tag_ids)
     # list responses omit assetId/fields, so fetch full detail for the page
     return [_summarize(_get(f"/entities/{e['id']}"))
             for e in list(seen.values())[:limit]]

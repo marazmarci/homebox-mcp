@@ -134,7 +134,7 @@ rather than mutating the wrong item. An assetId must be in the full
 
 | Tool | Purpose |
 |------|---------|
-| `search_items(query?, tags?, limit=20, location?, include_archived=False)` | Search items by keyword, tag names, and/or location (AND of whichever are given). `location` covers its sub-locations. Archived items are hidden unless asked for. Returns each with assetId, location, and the alias field. |
+| `search_items(query?, tags?, limit=20, location?, include_archived=False, match_all_tags=False)` | Search items by keyword, tag names, and/or location (AND of whichever are given). Several tags match items with any of them, or with all of them if `match_all_tags=True`. `location` covers its sub-locations. Archived items are hidden unless asked for. Returns each with assetId, location, and the alias field. |
 | `get_item(identifier)` | Full detail for one item: description, location path, identity, purchase, warranty, insured/archived, sold details, custom fields, tags, attachments. |
 | `list_locations()` | The full location tree as an indented outline. |
 | `location_contents(location, recursive=False)` | Items directly in a location plus its sub-location names; `recursive=True` walks the whole subtree and returns every nested item with its full location path. |

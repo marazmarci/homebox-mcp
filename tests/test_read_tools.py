@@ -158,3 +158,15 @@ def test_barcode_lookup(box):
     out = hb.barcode_lookup("0123456789")
     assert out["ok"] is True
     assert out["result"][0]["barcode"] == "0123456789"
+
+
+def test_search_with_several_tags_matches_any_or_all(box):
+    garage = box.add_location("Garage")
+    box.add_item("Saw", parent=garage, tags=["power-tool"])
+    box.add_item("Drill", parent=garage, tags=["power-tool", "lent"])
+    box.add_item("Book", tags=["lent"])
+    both = ["power-tool", "lent"]
+    assert sorted(names(hb.search_items(tags=both))) == ["Book", "Drill", "Saw"]
+    assert names(hb.search_items(tags=both, match_all_tags=True)) == ["Drill"]
+    assert names(hb.search_items(tags=both, match_all_tags=True, location="Garage")) == ["Drill"]
+    assert names(hb.search_items("saw", tags=both, match_all_tags=True)) == []
