@@ -685,7 +685,7 @@ def location_contents(
 
 @mcp.tool(annotations=_READONLY)
 @_tool_errors
-def list_tags(detail: bool = False) -> Any:
+def list_tags(detail: bool = False) -> list[str] | list[dict]:
     """List all tag (label) names. Set `detail=True` to instead return full
     tag objects (name, description, color, icon, parent tag name) for
     auditing tag setup — pair with set_tag to edit any of these."""

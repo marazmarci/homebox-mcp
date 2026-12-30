@@ -31,3 +31,18 @@ def test_delete_item_is_destructive():
 def test_get_item_is_read_only():
     _, by_name = _tools_by_name()
     assert by_name["get_item"].annotations.read_only_hint is True
+
+
+def test_lists_come_back_as_one_structured_result(box):
+    """Without a list return type the SDK sends one text block per element and
+    no structured content, so a client can't tell it is one list."""
+    box.add_tag("Fragile", description="handle with care")
+    box.add_tag("Bin")
+
+    def call(tool, **args):
+        return asyncio.run(hb.mcp.call_tool(tool, args)).structured_content
+
+    assert call("list_tags") == {"result": ["Bin", "Fragile"]}
+    detail = call("list_tags", detail=True)["result"]
+    assert [t["name"] for t in detail] == ["Bin", "Fragile"]
+    assert detail[1]["description"] == "handle with care"

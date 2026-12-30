@@ -15,6 +15,8 @@ versioning: [SemVer](https://semver.org/).
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
   "Homebox API error 302", because Homebox answers a link with a redirect.
+- `list_tags` returns structured content like the other list tools. Its return
+  type was `Any`, so a client got one separate text block per tag.
 
 ## [1.5.1] - 2026-11-10
 
