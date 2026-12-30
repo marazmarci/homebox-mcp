@@ -188,9 +188,10 @@ def _delete_path(path: str) -> None:
 
 
 def _rfc3339(d: str) -> str:
-    """Normalize a YYYY-MM-DD date (or full timestamp) to an RFC3339 string."""
+    """Normalize a YYYY-MM-DD date (or full timestamp) to an RFC3339 string.
+    An empty string stays empty: that is how Homebox clears a date."""
     d = d.strip()
-    if "T" in d:
+    if not d or "T" in d:
         return d
     return f"{d}T00:00:00Z"
 
@@ -1271,7 +1272,7 @@ def set_warranty(
 ) -> dict:
     """Set warranty info on an existing item (assetId / alias field / exact name).
 
-    `expires` is a YYYY-MM-DD date (warranty end), `lifetime` flags a lifetime
+    `expires` is a YYYY-MM-DD date (warranty end; "" clears it), `lifetime` flags a lifetime
     warranty, `details` is a short terms summary (e.g. "limited lifetime,
     test/measurement instruments excluded"). Only the args you pass change;
     other fields are preserved."""
@@ -1479,7 +1480,8 @@ def set_item(
     Only the args you pass are changed. Quantity-only changes go via a partial
     PATCH; anything else uses a full-body PUT that preserves the rest of the
     item (the 0.26 PUT-clears gotcha). `fields` maps custom-field name ->
-    value, typed by JSON type (see set_fields). To move an item use move_item;
+    value, typed by JSON type (see set_fields). `purchase_date=""` clears the
+    date. To move an item use move_item;
     for warranty/identity/tags see set_warranty/set_identity/set_tags."""
     full, err = _resolve_exact(identifier)
     if err:
@@ -1542,7 +1544,8 @@ def mark_sold(
     clear: bool = False,
 ) -> dict:
     """Record that an item was sold (assetId / alias field / exact name):
-    price, buyer, YYYY-MM-DD date, notes — only the args you pass are set.
+    price, buyer, YYYY-MM-DD date, notes — only the args you pass are set
+    (`sold_date=""` clears the date).
     `clear=True` instead erases all four sold fields (un-sells the item).
     Other fields are preserved. Pair with set_item(archived=True) if the item
     should also leave active inventory."""

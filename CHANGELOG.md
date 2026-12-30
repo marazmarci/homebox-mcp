@@ -15,6 +15,9 @@ versioning: [SemVer](https://semver.org/).
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
   "Homebox API error 302", because Homebox answers a link with a redirect.
+- `purchase_date=""` in `set_item`, `expires=""` in `set_warranty` and
+  `sold_date=""` in `mark_sold` clear the date. They failed with "Homebox API
+  error 500", because the empty string was sent as `T00:00:00Z`.
 
 ## [1.5.1] - 2026-11-10
 

@@ -181,3 +181,16 @@ def test_get_item_omits_sold_fields_when_unsold(box):
     box.add_item("Saw")
     got = hb.get_item("Saw")
     assert not {"soldDate", "soldTo", "soldPrice", "soldNotes"} & set(got)
+
+
+# -- "" clears a date -------------------------------------------------------
+def test_empty_string_clears_a_date(box, drill):
+    """Homebox reads "" as "no date"; "T00:00:00Z" was a 500."""
+    assert "purchaseDate" not in str(hb.set_item("Drill", purchase_date="")["purchaseDate"])
+    assert drill["purchaseDate"] == ""
+    hb.set_warranty("Drill", expires="")
+    assert drill["warrantyExpires"] == ""
+    drill["soldDate"] = "2026-01-02"
+    hb.mark_sold("Drill", sold_date="")
+    assert drill["soldDate"] == ""
+    assert_preserved(drill, except_keys=("purchaseDate", "warrantyExpires"))

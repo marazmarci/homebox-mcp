@@ -126,3 +126,8 @@ def test_attachment_title_replaces_slashes():
     # Homebox truncates on '/', so 'front 3/4 view' -> 'front 3-4 view'.
     assert hb._attachment_title("front 3/4 view") == "front 3-4 view"
     assert hb._attachment_title("no slashes") == "no slashes"
+
+
+def test_rfc3339_empty_stays_empty():
+    assert hb._rfc3339("") == ""
+    assert hb._rfc3339("  ") == ""
