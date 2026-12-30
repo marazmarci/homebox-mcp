@@ -88,3 +88,9 @@ def test_create_without_location_has_no_parent(router, good_status):
     import homebox_mcp as hb
     hb.create_item("Lens")
     assert _parents(post, put) == (None, None)
+
+
+def test_create_with_description(box):
+    import homebox_mcp as hb
+    out = hb.create_item("Lens", description="50 mm, with both caps")
+    assert box.entities[out["id"]]["description"] == "50 mm, with both caps"

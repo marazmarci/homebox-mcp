@@ -825,6 +825,7 @@ def create_item(
     notes: Optional[str] = None,
     fields: Optional[dict] = None,
     tags: Optional[list[str]] = None,
+    description: Optional[str] = None,
 ) -> dict:
     """Create an inventory item and enrich it in one call.
 
@@ -834,7 +835,9 @@ def create_item(
     A location wins over an item with the same name. `tags` are tag names (must already exist; use list_tags).
     `fields` maps custom-field name -> value; each value's JSON type picks the
     field type (string -> text, number -> number [integer-coerced],
-    true/false -> boolean). Returns the new assetId and id.
+    true/false -> boolean). `description` is what Homebox shows under the name
+    (max 1000 characters); `notes` is a separate field. Returns the new assetId
+    and id.
     """
     parent_id = None
     if location:
@@ -866,7 +869,7 @@ def create_item(
         ("purchaseDate", _rfc3339(purchase_date) if purchase_date else None),
         ("purchaseFrom", purchase_from),
         ("warrantyExpires", _rfc3339(warranty_expires) if warranty_expires else None),
-        ("notes", notes),
+        ("notes", notes), ("description", description),
     ):
         if v is not None:
             body[k] = v

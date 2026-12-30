@@ -11,6 +11,7 @@ versioning: [SemVer](https://semver.org/).
   attachment, the way Homebox's "add link" does, instead of downloading the
   file and uploading a copy. Opening the attachment in Homebox goes to the
   URL. A link can't be the primary image.
+- `create_item(description=…)`. It took a second `set_item` call before.
 
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
