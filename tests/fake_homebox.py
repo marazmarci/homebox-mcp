@@ -32,6 +32,8 @@ _SCALARS = {
     "purchasePrice": 0, "purchaseFrom": "", "purchaseDate": "",
     "soldDate": "", "soldTo": "", "soldPrice": 0, "soldNotes": "",
     "warrantyExpires": "", "warrantyDetails": "", "lifetimeWarranty": False,
+    # 0.27: a subitem's own location, and a parent's "children follow" flag
+    "locationId": None, "syncChildEntityLocations": False,
 }
 
 

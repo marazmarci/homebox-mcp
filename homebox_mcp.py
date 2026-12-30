@@ -1228,7 +1228,11 @@ def set_location(
 def _preserve_item_body(full: dict) -> dict:
     """Rebuild a full item PUT body from a GET so a partial update does not wipe
     other fields (the 0.26 PUT-clears gotcha). Override the keys you want, then
-    PUT. Preserves scalars, ids, tags, custom fields, and warranty fields."""
+    PUT. Preserves scalars, ids, tags, custom fields, and warranty fields, plus
+    what later Homebox versions added: an item's own location while it is inside
+    another item (`locationId`) and "children follow this item"
+    (`syncChildEntityLocations`), both 0.27, and `notifyWarrantyExpiration`.
+    A version that doesn't know a key doesn't return it, so it isn't sent."""
     body: dict = {"id": full["id"]}
     for k in (
         "name", "description", "quantity", "insured", "archived",
@@ -1236,6 +1240,7 @@ def _preserve_item_body(full: dict) -> dict:
         "purchasePrice", "purchaseFrom", "purchaseDate",
         "soldDate", "soldTo", "soldPrice", "soldNotes",
         "warrantyExpires", "warrantyDetails",
+        "locationId", "syncChildEntityLocations", "notifyWarrantyExpiration",
     ):
         if full.get(k) is not None:
             body[k] = full[k]

@@ -181,3 +181,32 @@ def test_get_item_omits_sold_fields_when_unsold(box):
     box.add_item("Saw")
     got = hb.get_item("Saw")
     assert not {"soldDate", "soldTo", "soldPrice", "soldNotes"} & set(got)
+
+
+# -- a subitem's own location (Homebox 0.27) --------------------------------
+@pytest.mark.parametrize("edit", [
+    lambda: hb.set_item("Battery", notes="spare"),
+    lambda: hb.set_warranty("Battery", expires="2030-01-01"),
+    lambda: hb.set_identity("Battery", serial_number="SN2"),
+    lambda: hb.set_fields("Battery", {"volts": 18}),
+    lambda: hb.mark_sold("Battery", sold_to="Bob"),
+], ids=["set_item", "set_warranty", "set_identity", "set_fields", "mark_sold"])
+def test_edits_keep_a_subitems_own_location(box, drill, edit):
+    shelf = box.add_location("Shelf")
+    battery = box.add_item("Battery", parent=drill, locationId=shelf["id"])
+    assert edit()["ok"] is True
+    assert battery["parent"]["name"] == "Drill"
+    assert battery["locationId"] == shelf["id"]
+
+
+def test_edits_keep_the_sync_child_locations_flag(box, drill):
+    drill["syncChildEntityLocations"] = True
+    hb.set_item("Drill", notes="new")
+    assert drill["syncChildEntityLocations"] is True
+
+
+def test_edits_send_no_location_when_the_item_has_none(box, drill):
+    """0.26 has no such key, and 0.27 omits it for an inherited location."""
+    del drill["locationId"]
+    hb.set_item("Drill", notes="new")
+    assert "locationId" not in box.body("PUT", r"/entities/[^/]+")

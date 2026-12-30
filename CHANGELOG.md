@@ -15,6 +15,10 @@ versioning: [SemVer](https://semver.org/).
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
   "Homebox API error 302", because Homebox answers a link with a redirect.
+- Editing an item no longer erases its own location. Homebox 0.27 lets an item
+  inside another item be stored somewhere else (`locationId`), and `set_item`,
+  `set_warranty`, `set_identity`, `set_fields` and `mark_sold` cleared that
+  without a word. The "children follow this item" flag is kept too.
 
 ## [1.5.1] - 2026-11-10
 
