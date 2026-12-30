@@ -45,6 +45,7 @@ class FakeHomebox:
         self.calls: list[tuple[str, str]] = []
         self.requests: list[httpx.Request] = []
         self._seq = 0
+        self.router = router
         router.route(url__regex=r".*").mock(side_effect=self._dispatch)
 
     # -- seeding ---------------------------------------------------------

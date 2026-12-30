@@ -15,6 +15,10 @@ versioning: [SemVer](https://semver.org/).
 ### Fixed
 - `get_attachment` returns a link attachment's `url`. It failed with
   "Homebox API error 302", because Homebox answers a link with a redirect.
+- `create_item` and `create_location` leave nothing behind when Homebox rejects
+  a value, e.g. a date it can't read. The bare entity stayed, so a retry made
+  a duplicate. If it can't be removed, the error names its id.
+- `create_item` refuses unknown tags instead of dropping them without a word.
 
 ## [1.5.1] - 2026-11-10
 

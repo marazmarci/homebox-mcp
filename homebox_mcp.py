@@ -187,6 +187,22 @@ def _delete_path(path: str) -> None:
     r.raise_for_status()
 
 
+def _put_new(entity_id: str, body: dict) -> None:
+    """Fill in an entity that was just created. If Homebox rejects the values,
+    remove the entity again, so a retry doesn't leave a half-made duplicate."""
+    try:
+        _put(f"/entities/{entity_id}", body)
+    except httpx.HTTPError as e:
+        try:
+            _delete_path(f"/entities/{entity_id}")
+        except httpx.HTTPError:
+            raise ToolError(
+                f"'{body.get('name')}' was created (id {entity_id}), but its "
+                f"details were not saved and it could not be removed again: {e}"
+            ) from e
+        raise
+
+
 def _rfc3339(d: str) -> str:
     """Normalize a YYYY-MM-DD date (or full timestamp) to an RFC3339 string."""
     d = d.strip()
@@ -834,8 +850,17 @@ def create_item(
     A location wins over an item with the same name. `tags` are tag names (must already exist; use list_tags).
     `fields` maps custom-field name -> value; each value's JSON type picks the
     field type (string -> text, number -> number [integer-coerced],
-    true/false -> boolean). Returns the new assetId and id.
+    true/false -> boolean). If a tag is unknown or Homebox rejects a value,
+    nothing is created. Returns the new assetId and id.
     """
+    tag_ids = []
+    if tags:
+        all_tags = {t["name"].lower(): t["id"] for t in (_get("/tags") or [])}
+        missing = [t for t in tags if t.lower() not in all_tags]
+        if missing:
+            return {"error": f"unknown tag(s) {missing} — see list_tags"}
+        tag_ids = [all_tags[t.lower()] for t in tags]
+
     parent_id = None
     if location:
         m, err = _find_destination(location)
@@ -845,14 +870,6 @@ def create_item(
 
     created = _post("/entities", {"name": name, **({"parentId": parent_id} if parent_id else {})})
     iid = created["id"]
-
-    tag_ids = []
-    if tags:
-        all_tags = {t["name"].lower(): t["id"] for t in (_get("/tags") or [])}
-        for t in tags:
-            tid = all_tags.get(t.lower())
-            if tid:
-                tag_ids.append(tid)
 
     field_entries = [_make_field(k, v, _field_type(v))
                      for k, v in (fields or {}).items() if v is not None]
@@ -877,7 +894,7 @@ def create_item(
     if field_entries:
         body["fields"] = field_entries
 
-    _put(f"/entities/{iid}", body)
+    _put_new(iid, body)
     # assign asset id
     try:
         _post("/actions/ensure-asset-ids", {})
@@ -1125,7 +1142,7 @@ def create_location(
             put_body["entityTypeId"] = type_id
         if parent_id:
             put_body["parentId"] = parent_id
-        _put(f"/entities/{lid}", put_body)
+        _put_new(lid, put_body)
     return {"ok": True, "id": lid, "name": name, "parent": parent}
 
 
